@@ -84,12 +84,7 @@ public:
 
     SharedPtr() noexcept : ptr_(nullptr), count_(nullptr) {}
 
-    explicit SharedPtr(pointer p) : ptr_(p), count_(new std::size_t(1)) {
-        if (p == nullptr) {
-            delete count_;
-            count_ = nullptr;
-        }
-    }
+    explicit SharedPtr(pointer p) : ptr_(p), count_(p != nullptr ? new std::size_t(1) : nullptr) {}
 
     SharedPtr(const SharedPtr &other) noexcept : ptr_(other.ptr_), count_(other.count_) {
         if (count_ != nullptr) {
@@ -104,7 +99,7 @@ public:
 
     SharedPtr &operator=(const SharedPtr &other) noexcept {
         if (this != &other) {
-            release();
+            decrement();
             ptr_ = other.ptr_;
             count_ = other.count_;
             if (count_ != nullptr) {
@@ -116,7 +111,7 @@ public:
 
     SharedPtr &operator=(SharedPtr &&other) noexcept {
         if (this != &other) {
-            release();
+            decrement();
             ptr_ = other.ptr_;
             count_ = other.count_;
             other.ptr_ = nullptr;
@@ -126,7 +121,7 @@ public:
     }
 
     ~SharedPtr() {
-        release();
+        decrement();
     }
 
     T &operator*() const noexcept {
@@ -153,7 +148,7 @@ public:
         if (ptr_ == p) {
             return;
         }
-        release();
+        decrement();
         if (p != nullptr) {
             ptr_ = p;
             count_ = new std::size_t(1);
@@ -162,6 +157,12 @@ public:
 
     T *release() noexcept {
         T *old = ptr_;
+        decrement();
+        return old;
+    }
+
+private:
+    void decrement() noexcept {
         if (count_ != nullptr) {
             --(*count_);
             if (*count_ == 0) {
@@ -171,20 +172,6 @@ public:
         }
         ptr_ = nullptr;
         count_ = nullptr;
-        return old;
-    }
-
-private:
-    void release() noexcept {
-        if (count_ != nullptr) {
-            --(*count_);
-            if (*count_ == 0) {
-                delete ptr_;
-                delete count_;
-            }
-            count_ = nullptr;
-        }
-        ptr_ = nullptr;
     }
 
     T *ptr_;
