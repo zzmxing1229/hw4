@@ -112,7 +112,7 @@ public:
     }
 
     friend bool operator==(const Dynarray &a, const Dynarray &b) {
-        return a.size_ == b.size_ && std::equal(a.data_, a.data_ + a.size_, b.data_);
+        return std::equal(a.data_, a.data_ + a.size_, b.data_, b.data_ + b.size_);
     }
 
     friend bool operator!=(const Dynarray &a, const Dynarray &b) {
