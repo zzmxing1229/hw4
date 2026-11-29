@@ -5,11 +5,11 @@
 
 class Dynarray {
 private:
-    int* data;
     std::size_t sz;
+    int* data;
 
 public:
-    Dynarray() : data(nullptr), sz(0) {}
+    Dynarray() : sz(0), data(nullptr) {}
 
     Dynarray(std::size_t n, int x) : sz(n), data(new int[n]) {
         for (std::size_t i = 0; i < n; ++i) data[i] = x;
@@ -23,7 +23,7 @@ public:
         for (std::size_t i = 0; i < sz; ++i) data[i] = other.data[i];
     }
 
-    Dynarray(Dynarray&& other) noexcept : data(other.data), sz(other.sz) {
+    Dynarray(Dynarray&& other) noexcept : sz(other.sz), data(other.data) {
         other.data = nullptr;
         other.sz = 0;
     }
@@ -44,8 +44,8 @@ public:
     Dynarray& operator=(Dynarray&& other) noexcept {
         if (this == &other) return *this;
         delete[] data;
-        data = other.data;
         sz = other.sz;
+        data = other.data;
         other.data = nullptr;
         other.sz = 0;
         return *this;
