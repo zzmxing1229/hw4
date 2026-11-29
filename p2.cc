@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <initializer_list>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -12,61 +11,54 @@ class Dynarray {
 public:
     Dynarray() noexcept : data_(nullptr), size_(0) {}
 
-    explicit Dynarray(std::size_t n) : data_(nullptr), size_(0) {
-        if (n > 0) {
-            data_ = new int[n]();
-            size_ = n;
+    explicit Dynarray(std::size_t n)
+        : data_(n > 0 ? new int[n]() : nullptr), size_(n > 0 ? n : 0) {}
+
+    Dynarray(std::size_t n, int x)
+        : data_(n > 0 ? new int[n] : nullptr), size_(n > 0 ? n : 0) {
+        for (std::size_t i = 0; i < size_; ++i) {
+            data_[i] = x;
         }
     }
 
-    Dynarray(std::size_t n, int x) : data_(nullptr), size_(0) {
-        if (n > 0) {
-            data_ = new int[n];
-            for (std::size_t i = 0; i < n; ++i) {
-                data_[i] = x;
-            }
-            size_ = n;
+    Dynarray(const int *begin, const int *end)
+        : data_((begin != nullptr && end != nullptr && end > begin)
+                    ? new int[static_cast<std::size_t>(end - begin)]
+                    : nullptr),
+          size_((begin != nullptr && end != nullptr && end > begin)
+                    ? static_cast<std::size_t>(end - begin)
+                    : 0) {
+        for (std::size_t i = 0; i < size_; ++i) {
+            data_[i] = begin[i];
         }
     }
 
-    Dynarray(const int *begin, const int *end) : data_(nullptr), size_(0) {
-        if (begin != nullptr && end != nullptr && end > begin) {
-            std::size_t n = static_cast<std::size_t>(end - begin);
-            data_ = new int[n];
-            for (std::size_t i = 0; i < n; ++i) {
-                data_[i] = begin[i];
-            }
-            size_ = n;
+    Dynarray(const Dynarray &other)
+        : data_(other.size_ > 0 ? new int[other.size_] : nullptr),
+          size_(other.size_ > 0 ? other.size_ : 0) {
+        for (std::size_t i = 0; i < size_; ++i) {
+            data_[i] = other.data_[i];
         }
     }
 
-    Dynarray(const Dynarray &other) : data_(nullptr), size_(0) {
-        if (other.size_ > 0) {
-            data_ = new int[other.size_];
-            for (std::size_t i = 0; i < other.size_; ++i) {
-                data_[i] = other.data_[i];
-            }
-            size_ = other.size_;
-        }
-    }
-
-    Dynarray(Dynarray &&other) noexcept : data_(other.data_), size_(other.size_) {
+    Dynarray(Dynarray &&other) noexcept
+        : data_(other.data_), size_(other.size_) {
         other.data_ = nullptr;
         other.size_ = 0;
     }
 
     Dynarray &operator=(const Dynarray &other) {
         if (this != &other) {
-            delete[] data_;
-            data_ = nullptr;
-            size_ = 0;
+            int *new_data = nullptr;
             if (other.size_ > 0) {
-                data_ = new int[other.size_];
+                new_data = new int[other.size_];
                 for (std::size_t i = 0; i < other.size_; ++i) {
-                    data_[i] = other.data_[i];
+                    new_data[i] = other.data_[i];
                 }
-                size_ = other.size_;
             }
+            delete[] data_;
+            data_ = new_data;
+            size_ = other.size_;
         }
         return *this;
     }
