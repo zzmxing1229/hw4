@@ -1,103 +1,116 @@
-#pragma once
-#include <stdexcept>
+#ifndef P2_CC
+#define P2_CC
+
 #include <algorithm>
 #include <cstddef>
+#include <initializer_list>
+#include <new>
+#include <stdexcept>
+#include <utility>
 
 class Dynarray {
-private:
-    std::size_t sz;
-    int* data;
-
 public:
-    Dynarray() : sz(0), data(nullptr) {}
+    Dynarray() noexcept : data_(nullptr), size_(0) {}
 
-    Dynarray(std::size_t n, int x) : sz(n), data(new int[n]) {
-        for (std::size_t i = 0; i < n; ++i) data[i] = x;
+    explicit Dynarray(std::size_t n) : data_(nullptr), size_(0) {
+        if (n > 0) {
+            data_ = new int[n]();
+            size_ = n;
+        }
     }
 
-    Dynarray(const int* begin, const int* end) : sz(end - begin), data(new int[end - begin]) {
-        for (std::size_t i = 0; i < sz; ++i) data[i] = begin[i];
+    Dynarray(std::size_t n, int x) : data_(nullptr), size_(0) {
+        if (n > 0) {
+            data_ = new int[n];
+            for (std::size_t i = 0; i < n; ++i) {
+                data_[i] = x;
+            }
+            size_ = n;
+        }
     }
 
-    Dynarray(const Dynarray& other) : sz(other.sz), data(new int[other.sz]) {
-        for (std::size_t i = 0; i < sz; ++i) data[i] = other.data[i];
+    Dynarray(const int *begin, const int *end) : data_(nullptr), size_(0) {
+        if (begin != nullptr && end != nullptr && end > begin) {
+            std::size_t n = static_cast<std::size_t>(end - begin);
+            data_ = new int[n];
+            for (std::size_t i = 0; i < n; ++i) {
+                data_[i] = begin[i];
+            }
+            size_ = n;
+        }
     }
 
-    Dynarray(Dynarray&& other) noexcept : sz(other.sz), data(other.data) {
-        other.data = nullptr;
-        other.sz = 0;
+    Dynarray(const Dynarray &other) : data_(nullptr), size_(0) {
+        if (other.size_ > 0) {
+            data_ = new int[other.size_];
+            for (std::size_t i = 0; i < other.size_; ++i) {
+                data_[i] = other.data_[i];
+            }
+            size_ = other.size_;
+        }
+    }
+
+    Dynarray(Dynarray &&other) noexcept : data_(other.data_), size_(other.size_) {
+        other.data_ = nullptr;
+        other.size_ = 0;
+    }
+
+    Dynarray &operator=(const Dynarray &other) {
+        if (this != &other) {
+            delete[] data_;
+            data_ = nullptr;
+            size_ = 0;
+            if (other.size_ > 0) {
+                data_ = new int[other.size_];
+                for (std::size_t i = 0; i < other.size_; ++i) {
+                    data_[i] = other.data_[i];
+                }
+                size_ = other.size_;
+            }
+        }
+        return *this;
+    }
+
+    Dynarray &operator=(Dynarray &&other) noexcept {
+        if (this != &other) {
+            delete[] data_;
+            data_ = other.data_;
+            size_ = other.size_;
+            other.data_ = nullptr;
+            other.size_ = 0;
+        }
+        return *this;
     }
 
     ~Dynarray() {
-        delete[] data;
+        delete[] data_;
     }
 
-    Dynarray& operator=(const Dynarray& other) {
-        if (this == &other) return *this;
-        delete[] data;
-        sz = other.sz;
-        data = new int[sz];
-        for (std::size_t i = 0; i < sz; ++i) data[i] = other.data[i];
-        return *this;
+    std::size_t size() const noexcept {
+        return size_;
     }
 
-    Dynarray& operator=(Dynarray&& other) noexcept {
-        if (this == &other) return *this;
-        delete[] data;
-        sz = other.sz;
-        data = other.data;
-        other.data = nullptr;
-        other.sz = 0;
-        return *this;
+    bool empty() const noexcept {
+        return size_ == 0;
     }
 
-    std::size_t size() const { return sz; }
-
-    void push_back(int val) {
-        int* nd = new int[sz + 1];
-        for (std::size_t i = 0; i < sz; ++i) nd[i] = data[i];
-        nd[sz] = val;
-        delete[] data;
-        data = nd;
-        ++sz;
+    int &at(std::size_t n) {
+        if (n >= size_) {
+            throw std::out_of_range("Dynarray index out of range!");
+        }
+        return data_[n];
     }
 
-    void pop_back() {
-        if (sz == 0) return;
-        int* nd = new int[sz - 1];
-        for (std::size_t i = 0; i < sz - 1; ++i) nd[i] = data[i];
-        delete[] data;
-        data = nd;
-        --sz;
+    const int &at(std::size_t n) const {
+        if (n >= size_) {
+            throw std::out_of_range("Dynarray index out of range!");
+        }
+        return data_[n];
     }
 
-    void resize(std::size_t new_size) {
-        if (new_size == sz) return;
-        int* nd = new int[new_size]();
-        std::size_t keep = std::min(sz, new_size);
-        for (std::size_t i = 0; i < keep; ++i) nd[i] = data[i];
-        delete[] data;
-        data = nd;
-        sz = new_size;
-    }
-
-    void clear() {
-        delete[] data;
-        data = nullptr;
-        sz = 0;
-    }
-
-    int& at(int index) {
-        if (index < 0 || index >= static_cast<int>(sz)) throw std::out_of_range("index out of range");
-        return data[index];
-    }
-
-    const int& at(int index) const {
-        if (index < 0 || index >= static_cast<int>(sz)) throw std::out_of_range("index out of range");
-        return data[index];
-    }
-
-    int& operator[](int index) { return data[index]; }
-
-    const int& operator[](int index) const { return data[index]; }
+private:
+    int *data_;
+    std::size_t size_;
 };
+
+#endif
